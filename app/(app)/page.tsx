@@ -1,0 +1,149 @@
+'use client'
+
+import Link from 'next/link'
+import { Camera, Heart, MapPin, UserPlus } from 'lucide-react'
+import { useSpace } from '@/components/space-provider'
+import { useLive } from '@/lib/hooks'
+import { coverPath, signUrls } from '@/lib/storage'
+import { daysSince, firstName, formatTanggal } from '@/lib/utils'
+import type { MemoryWithPhotos } from '@/lib/types'
+import { ErrorBox, Spinner } from '@/components/ui'
+import { MemoryCard } from '@/components/memory-card'
+import { CopyCode } from '@/components/copy-code'
+
+export default function BerandaPage() {
+  const { space, me, partner } = useSpace()
+
+  const { data, loading, error } = useLive(
+    async (sb) => {
+      const [mem, ph] = await Promise.all([
+        sb.from('memories').select('*, lists(name), memory_photos(id,storage_path,created_at)').eq('space_id', space.id),
+        sb.from('memory_photos').select('id', { count: 'exact', head: true }).eq('space_id', space.id),
+      ])
+      if (mem.error) throw mem.error
+      const rows = (mem.data ?? []) as MemoryWithPhotos[]
+      const visited = rows
+        .filter((r) => r.visited)
+        .sort((a, b) => (b.memory_date ?? '').localeCompare(a.memory_date ?? ''))
+      const planned = rows.filter((r) => !r.visited).sort((a, b) => b.created_at.localeCompare(a.created_at))
+      const recent = visited.slice(0, 3)
+      const urls = await signUrls(
+        sb,
+        recent.map((r) => coverPath(r.memory_photos)).filter((p): p is string => !!p)
+      )
+      return {
+        recent,
+        planned: planned.slice(0, 3),
+        urls,
+        visitedCount: visited.length,
+        plannedCount: planned.length,
+        photos: ph.count ?? 0,
+      }
+    },
+    ['memories', 'memory_photos'],
+    space.id,
+    'beranda'
+  )
+
+  const together = space.anniversary ? daysSince(space.anniversary) : null
+
+  return (
+    <div>
+      <header className="px-5 pb-5 pt-[calc(2rem+env(safe-area-inset-top))]">
+        <p className="text-[15px] text-muted">{space.name}</p>
+        <h1 className="mt-1 font-display text-[40px] font-semibold leading-[1.05] tracking-tight">
+          Halo, {firstName(me.full_name)}.
+        </h1>
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-cocoa px-4 py-3.5">
+          <Heart className="shrink-0 fill-primary text-primary" size={22} />
+          <p className="text-[15px] leading-snug">
+            {partner ? (
+              <>
+                Kamu dan <span className="font-semibold">{firstName(partner.full_name)}</span>
+                {together !== null ? (
+                  <> sudah bersama <span className="font-semibold">{together.toLocaleString('id-ID')} hari</span>.</>
+                ) : (
+                  <>. Atur tanggal jadian di halaman Profil.</>
+                )}
+              </>
+            ) : (
+              'Ruang kalian sudah siap. Tinggal ajak pasanganmu masuk.'
+            )}
+          </p>
+        </div>
+      </header>
+
+      {!partner && (
+        <section className="card mx-5 mb-5 p-4">
+          <div className="mb-3 flex items-center gap-2 text-sm font-medium">
+            <UserPlus size={16} className="text-terra" />
+            Ajak pasanganmu dengan kode ini
+          </div>
+          <CopyCode code={space.invite_code} />
+          <p className="mt-2.5 text-xs text-muted">Pasangan memasukkan kode ini saat pertama kali membuka aplikasi.</p>
+        </section>
+      )}
+
+      {error && <ErrorBox message={error} />}
+      {loading && <Spinner />}
+
+      {data && (
+        <>
+          <section className="mb-6 grid grid-cols-3 gap-3 px-5">
+            {[
+              { n: data.visitedCount, l: 'Kenangan', Icon: Heart },
+              { n: data.plannedCount, l: 'Mau didatangi', Icon: MapPin },
+              { n: data.photos, l: 'Foto', Icon: Camera },
+            ].map(({ n, l, Icon }) => (
+              <div key={l} className="card px-3 py-3.5">
+                <Icon size={16} className="text-terra" />
+                <p className="mt-2 font-display text-2xl font-semibold leading-none">{n}</p>
+                <p className="mt-1 text-xs text-muted">{l}</p>
+              </div>
+            ))}
+          </section>
+
+          <section className="mb-7 px-5">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h2 className="font-display text-xl font-semibold">Terakhir kalian simpan</h2>
+              <Link href="/kenangan" className="text-sm text-primary">Lihat semua</Link>
+            </div>
+            {data.recent.length === 0 ? (
+              <p className="card px-4 py-6 text-center text-sm text-muted">
+                Belum ada kenangan. Mulai dari hari ini lewat tab Kenangan.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {data.recent.map((m) => (
+                  <MemoryCard key={m.id} m={m} url={data.urls[coverPath(m.memory_photos) ?? '']} />
+                ))}
+              </div>
+            )}
+          </section>
+
+          {data.planned.length > 0 && (
+            <section className="px-5">
+              <div className="mb-3 flex items-baseline justify-between">
+                <h2 className="font-display text-xl font-semibold">Mau ke mana selanjutnya?</h2>
+                <Link href="/spots" className="text-sm text-primary">Semua spots</Link>
+              </div>
+              <div className="space-y-2.5">
+                {data.planned.map((m) => (
+                  <Link key={m.id} href={`/memory/${m.id}`} className="card flex items-center gap-3 px-4 py-3.5">
+                    <MapPin size={18} className="shrink-0 text-terra" />
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{m.title}</p>
+                      <p className="truncate text-[13px] text-muted">
+                        {[m.location_name, m.city].filter(Boolean).join(', ') || `Disimpan ${formatTanggal(m.created_at)}`}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
