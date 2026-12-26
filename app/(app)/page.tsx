@@ -1,18 +1,27 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Camera, Heart, MapPin, UserPlus } from 'lucide-react'
 import { useSpace } from '@/components/space-provider'
 import { useLive } from '@/lib/hooks'
+import { createClient } from '@/lib/supabase/client'
 import { coverPath, signUrls } from '@/lib/storage'
+import { geocodePlace } from '@/lib/geo'
 import { daysSince, firstName, formatTanggal } from '@/lib/utils'
 import type { MemoryWithPhotos } from '@/lib/types'
 import { ErrorBox, Spinner } from '@/components/ui'
 import { MemoryCard } from '@/components/memory-card'
 import { CopyCode } from '@/components/copy-code'
+import { CalendarModal, CalendarTile, type CalItem } from '@/components/month-calendar'
+import { MapFullscreen, MapTile } from '@/components/map-tiles'
+import type { MapPoint } from '@/components/photo-map'
 
 export default function BerandaPage() {
   const { space, me, partner, creatorOf } = useSpace()
+  const [calOpen, setCalOpen] = useState(false)
+  const [mapOpen, setMapOpen] = useState(false)
+  const tried = useRef<Set<string>>(new Set())
 
   const { data, loading, error } = useLive(
     async (sb) => {
@@ -24,17 +33,48 @@ export default function BerandaPage() {
       const rows = (mem.data ?? []) as MemoryWithPhotos[]
       const visited = rows
         .filter((r) => r.visited)
-        .sort((a, b) => (b.memory_date ?? '').localeCompare(a.memory_date ?? ''))
+        .sort((a, b) => (b.memory_date ?? '').localeCompare(a.memory_date ?? '') || b.created_at.localeCompare(a.created_at))
       const planned = rows.filter((r) => !r.visited).sort((a, b) => b.created_at.localeCompare(a.created_at))
-      const recent = visited.slice(0, 3)
-      const urls = await signUrls(
-        sb,
-        recent.map((r) => coverPath(r.memory_photos)).filter((p): p is string => !!p)
-      )
+
+      const covers = visited.slice(0, 120).map((r) => coverPath(r.memory_photos)).filter((p): p is string => !!p)
+      const urls = await signUrls(sb, covers)
+      const urlOf = (r: MemoryWithPhotos) => urls[coverPath(r.memory_photos) ?? '']
+
+      const calItems: CalItem[] = visited
+        .filter((r) => r.memory_date)
+        .map((r) => ({
+          id: r.id,
+          title: r.title,
+          date: r.memory_date as string,
+          place: [r.location_name, r.city].filter(Boolean).join(', '),
+          url: urlOf(r),
+        }))
+
+      const points: MapPoint[] = visited
+        .filter((r) => r.lat != null && r.lng != null)
+        .map((r) => ({
+          id: r.id,
+          lat: r.lat as number,
+          lng: r.lng as number,
+          title: r.title,
+          place: [r.location_name, r.city].filter(Boolean).join(', '),
+          photoUrl: urlOf(r),
+          date: r.memory_date,
+        }))
+
+      const lastRow = visited.find((r) => r.lat != null && r.lng != null)
+      const missing = visited
+        .filter((r) => (r.lat == null || r.lng == null) && (r.city || r.location_name))
+        .map((r) => ({ id: r.id, place: r.location_name, city: r.city }))
+
       return {
-        recent,
+        recent: visited.slice(0, 3),
         planned: planned.slice(0, 3),
         urls,
+        calItems,
+        points,
+        lastLabel: lastRow ? lastRow.city || lastRow.location_name || lastRow.title : '',
+        missing,
         visitedCount: visited.length,
         plannedCount: planned.length,
         photos: ph.count ?? 0,
@@ -44,6 +84,28 @@ export default function BerandaPage() {
     space.id,
     'beranda'
   )
+
+  // Kenangan lama yang belum punya koordinat dicari otomatis (maks. 1 permintaan/detik ke OpenStreetMap).
+  const missingKey = data?.missing.map((m) => m.id).join(',') ?? ''
+  useEffect(() => {
+    const todo = (data?.missing ?? []).filter((m) => !tried.current.has(m.id)).slice(0, 6)
+    if (todo.length === 0) return
+    let cancelled = false
+    ;(async () => {
+      const sb = createClient()
+      for (const m of todo) {
+        if (cancelled) return
+        tried.current.add(m.id)
+        const c = await geocodePlace(m.place, m.city)
+        if (c) await sb.from('memories').update({ lat: c.lat, lng: c.lng }).eq('id', m.id)
+        await new Promise((r) => setTimeout(r, 1100))
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingKey])
 
   const together = space.anniversary ? daysSince(space.anniversary) : null
 
@@ -96,7 +158,7 @@ export default function BerandaPage() {
 
       {data && (
         <>
-          <section className="mb-6 grid grid-cols-3 gap-3 px-5">
+          <section className="mb-4 grid grid-cols-3 gap-3 px-5">
             {[
               { n: data.visitedCount, l: 'Kenangan', Icon: Heart },
               { n: data.plannedCount, l: 'Mau didatangi', Icon: MapPin },
@@ -108,6 +170,11 @@ export default function BerandaPage() {
                 <p className="mt-1 text-xs text-muted">{l}</p>
               </div>
             ))}
+          </section>
+
+          <section className="mb-7 grid grid-cols-[1.4fr_1fr] items-stretch gap-3 px-5" aria-label="Kalender dan peta kenangan">
+            <CalendarTile items={data.calItems} onOpen={() => setCalOpen(true)} />
+            <MapTile points={data.points} label={data.lastLabel} onOpen={() => setMapOpen(true)} />
           </section>
 
           <section className="mb-7 px-5">
@@ -150,6 +217,9 @@ export default function BerandaPage() {
               </div>
             </section>
           )}
+
+          <CalendarModal open={calOpen} onClose={() => setCalOpen(false)} items={data.calItems} />
+          {mapOpen && <MapFullscreen points={data.points} onClose={() => setMapOpen(false)} />}
         </>
       )}
     </div>

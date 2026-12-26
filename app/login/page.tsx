@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Heart, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Field, Segmented } from '@/components/ui'
+import { Credit } from '@/components/credit'
 import { pesanError } from '@/lib/utils'
 
 type Mode = 'masuk' | 'daftar' | 'lupa'
@@ -144,6 +145,8 @@ export default function LoginPage() {
           </button>
         )}
       </form>
+
+      <Credit className="mt-10" />
     </main>
   )
 }

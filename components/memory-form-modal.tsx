@@ -6,6 +6,7 @@ import { Modal } from '@/components/modal'
 import { Field, Group, Segmented } from '@/components/ui'
 import { useSpace } from '@/components/space-provider'
 import { createClient } from '@/lib/supabase/client'
+import { geocodePlace } from '@/lib/geo'
 import { cn, pesanError, todayISO } from '@/lib/utils'
 import { CATEGORIES, type Category, type Memory, type Visibility } from '@/lib/types'
 
@@ -38,6 +39,7 @@ export function MemoryFormModal({
   const [lists, setLists] = useState<{ id: string; name: string }[]>([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [status, setStatus] = useState<string | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -67,7 +69,18 @@ export function MemoryFormModal({
     setBusy(true)
     setErr(null)
     const sb = createClient()
+    const placeT = place.trim()
+    const cityT = city.trim()
+    const needGeo =
+      !memory || (memory.location_name ?? '') !== placeT || (memory.city ?? '') !== cityT || memory.lat == null
+    let geo: { lat: number; lng: number } | null = null
+    if (needGeo && (placeT || cityT)) {
+      setStatus('Mencari lokasi di peta...')
+      geo = await geocodePlace(placeT, cityT)
+      setStatus(null)
+    }
     const payload = {
+      ...(needGeo ? { lat: geo?.lat ?? null, lng: geo?.lng ?? null } : {}),
       title: title.trim(),
       location_name: place.trim() || null,
       city: city.trim() || null,
@@ -106,7 +119,7 @@ export function MemoryFormModal({
         <Field label="Nama tempat" hint="(opsional)">
           <input className="input" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Warung Bu Rina" maxLength={120} />
         </Field>
-        <Field label="Kota / daerah" hint="(opsional)">
+        <Field label="Kota / daerah" hint="(dipakai untuk peta di Beranda)">
           <input className="input" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Samarinda" maxLength={80} />
         </Field>
 
@@ -172,6 +185,7 @@ export function MemoryFormModal({
           <textarea className="input min-h-20 resize-none" value={about} onChange={(e) => setAbout(e.target.value)} placeholder="Menu andalan, jam buka, tips parkir..." />
         </Field>
 
+        {status && <p className="text-sm text-muted" role="status">{status}</p>}
         {err && <p className="text-sm text-[#F5A397]" role="alert">{err}</p>}
 
         <button type="submit" disabled={busy} className="btn-primary w-full">

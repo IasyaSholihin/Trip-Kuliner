@@ -43,6 +43,8 @@ export interface Memory {
   visibility: Visibility
   visited: boolean
   memory_date: string | null
+  lat?: number | null
+  lng?: number | null
   created_by: string
   created_at: string
 }

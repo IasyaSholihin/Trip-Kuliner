@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { SpaceProvider } from '@/components/space-provider'
 import { BottomNav } from '@/components/bottom-nav'
+import { Credit } from '@/components/credit'
 import type { Profile, Space } from '@/lib/types'
 
 export const dynamic = 'force-dynamic'
@@ -42,7 +43,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <SpaceProvider userId={user.id} me={me} space={space} members={members}>
-      <div className="mx-auto min-h-dvh max-w-lg pb-[calc(6.5rem+env(safe-area-inset-bottom))]">{children}</div>
+      <div className="mx-auto flex min-h-dvh max-w-lg flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+        <div>{children}</div>
+        <Credit className="mt-auto px-5 pt-10" />
+      </div>
       <BottomNav />
     </SpaceProvider>
   )
