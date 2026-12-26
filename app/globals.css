@@ -78,6 +78,13 @@ body {
   background: #0d0d0d;
   font-family: inherit;
 }
+/* Peta OpenStreetMap yang terang dijadikan gelap (pin foto tidak ikut terpengaruh) */
+.leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%) saturate(80%);
+}
+.leaflet-control-attribution a {
+  color: #c9bfb6 !important;
+}
 .leaflet-control-attribution {
   background: rgba(13, 13, 13, 0.7) !important;
   color: #9c938c !important;

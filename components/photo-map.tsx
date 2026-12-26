@@ -86,7 +86,7 @@ export default function PhotoMap({
     if (!el) return
 
     const map = L.map(el, {
-      zoomControl: interactive,
+      zoomControl: false,
       dragging: interactive,
       scrollWheelZoom: interactive,
       doubleClickZoom: interactive,
@@ -97,11 +97,12 @@ export default function PhotoMap({
       zoomSnap: 0.5,
     })
     map.attributionControl.setPrefix(false)
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      subdomains: 'abcd',
+    // Ubin OpenStreetMap (tanpa API key). Dibuat gelap lewat CSS pada .leaflet-tile-pane.
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap, &copy; CARTO',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
     }).addTo(map)
+    if (interactive) L.control.zoom({ position: 'bottomright' }).addTo(map)
 
     const groups = groupPoints(points)
     const size = interactive ? 56 : 34
