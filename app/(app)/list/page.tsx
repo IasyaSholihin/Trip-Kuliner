@@ -11,7 +11,7 @@ import { Badge, CategoryBadge, Chip, Empty, ErrorBox, PageHeader, Spinner } from
 import { ListFormModal } from '@/components/list-form-modal'
 
 export default function ListPage() {
-  const { space, nameOf } = useSpace()
+  const { space, creatorOf } = useSpace()
   const [filter, setFilter] = useState<Category | 'Semua'>('Semua')
   const [editing, setEditing] = useState<ListRow | null>(null)
   const [open, setOpen] = useState(false)
@@ -98,7 +98,7 @@ export default function ListPage() {
               </div>
               <h3 className="font-display text-[21px] font-semibold leading-snug">{l.name}</h3>
               {l.description && <p className="mt-1 line-clamp-2 text-sm text-muted">{l.description}</p>}
-              <p className="mt-1 text-xs text-muted">Dibuat oleh {nameOf(l.created_by)}</p>
+              <p className="mt-1 text-xs text-muted">Dibuat oleh {creatorOf(l.created_by)}</p>
 
               <div className="mt-4">
                 <div

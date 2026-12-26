@@ -14,7 +14,7 @@ import { MemoryFormModal } from '@/components/memory-form-modal'
 
 export default function KenanganPage() {
   const router = useRouter()
-  const { space } = useSpace()
+  const { space, creatorOf } = useSpace()
   const [q, setQ] = useState('')
   const [year, setYear] = useState('semua')
   const [order, setOrder] = useState<'baru' | 'lama'>('baru')
@@ -129,7 +129,7 @@ export default function KenanganPage() {
             </div>
             <div className="space-y-3">
               {items.map((m) => (
-                <MemoryCard key={m.id} m={m} url={data?.urls[coverPath(m.memory_photos) ?? '']} />
+                <MemoryCard key={m.id} m={m} url={data?.urls[coverPath(m.memory_photos) ?? '']} by={creatorOf(m.created_by)} />
               ))}
             </div>
           </section>

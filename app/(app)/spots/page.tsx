@@ -10,7 +10,7 @@ import type { Memory } from '@/lib/types'
 import { CategoryBadge, Chip, Empty, ErrorBox, PageHeader, Spinner } from '@/components/ui'
 
 export default function SpotsPage() {
-  const { space } = useSpace()
+  const { space, creatorOf } = useSpace()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState<'semua' | 'belum' | 'sudah'>('semua')
 
@@ -75,6 +75,7 @@ export default function SpotsPage() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{m.title}</p>
                   <p className="truncate text-[13px] text-muted">{place || 'Lokasi belum diisi'}</p>
+                  <p className="truncate text-[12px] text-muted">Ditambahkan oleh {creatorOf(m.created_by)}</p>
                   <div className="mt-1.5 flex items-center gap-1.5">
                     <CategoryBadge category={m.category} />
                     <span className="text-[12px] text-muted">{m.visited ? 'Sudah didatangi' : 'Belum didatangi'}</span>

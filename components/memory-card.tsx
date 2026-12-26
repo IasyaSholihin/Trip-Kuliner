@@ -4,7 +4,7 @@ import { Badge, CategoryBadge } from '@/components/ui'
 import { formatTanggal } from '@/lib/utils'
 import type { MemoryWithPhotos } from '@/lib/types'
 
-export function MemoryCard({ m, url }: { m: MemoryWithPhotos; url?: string }) {
+export function MemoryCard({ m, url, by }: { m: MemoryWithPhotos; url?: string; by?: string }) {
   const place = [m.location_name, m.city].filter(Boolean).join(', ')
   return (
     <Link href={`/memory/${m.id}`} className="card flex gap-3 p-2.5 transition active:scale-[.99]">
@@ -41,6 +41,14 @@ export function MemoryCard({ m, url }: { m: MemoryWithPhotos; url?: string }) {
             </Badge>
           )}
         </div>
+        {by && (
+          <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted">
+            <span className="grid h-4 w-4 place-items-center rounded-full bg-cocoa text-[9px] font-semibold text-terra">
+              {by.charAt(0).toUpperCase()}
+            </span>
+            Ditambahkan oleh {by}
+          </p>
+        )}
       </div>
     </Link>
   )

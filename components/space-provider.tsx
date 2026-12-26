@@ -13,6 +13,7 @@ interface SpaceCtx {
   members: Profile[]
   partner: Profile | null
   nameOf: (id: string) => string
+  creatorOf: (id: string) => string
 }
 
 const Ctx = createContext<SpaceCtx | null>(null)
@@ -45,6 +46,11 @@ export function SpaceProvider({
       space,
       members,
       partner: members.find((m) => m.id !== userId) ?? null,
+      creatorOf: (id: string) => {
+        const p = members.find((m) => m.id === id)
+        const n = p ? firstName(p.full_name) : 'pasangan'
+        return id === userId ? `${n} (kamu)` : n
+      },
       nameOf: (id: string) => {
         if (id === userId) return 'kamu'
         const p = members.find((m) => m.id === id)

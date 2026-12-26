@@ -49,6 +49,7 @@ export function pesanError(msg: string) {
   if (m.includes('rate limit')) return 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.'
   if (m.includes('kode_tidak_ditemukan')) return 'Kode tidak ditemukan. Periksa lagi ya.'
   if (m.includes('ruang_penuh')) return 'Ruang ini sudah berisi dua orang.'
+  if (m.includes('sudah_di_ruang_ini')) return 'Kamu sudah berada di ruang ini.'
   if (m.includes('sudah_punya_ruang')) return 'Kamu sudah punya ruang bersama.'
   if (m.includes('batas_foto')) return 'Satu kenangan maksimal 50 foto.'
   if (m.includes('row-level security')) return 'Kamu tidak punya izin untuk melakukan ini.'

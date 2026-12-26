@@ -12,7 +12,7 @@ import { MemoryCard } from '@/components/memory-card'
 import { CopyCode } from '@/components/copy-code'
 
 export default function BerandaPage() {
-  const { space, me, partner } = useSpace()
+  const { space, me, partner, creatorOf } = useSpace()
 
   const { data, loading, error } = useLive(
     async (sb) => {
@@ -54,9 +54,13 @@ export default function BerandaPage() {
         <h1 className="mt-1 font-display text-[40px] font-semibold leading-[1.05] tracking-tight">
           Halo, {firstName(me.full_name)}.
         </h1>
-        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-cocoa px-4 py-3.5">
-          <Heart className="shrink-0 fill-primary text-primary" size={22} />
-          <p className="text-[15px] leading-snug">
+        <div className="relative mt-4 flex items-center gap-3 overflow-hidden rounded-2xl border border-terra/30 bg-gradient-to-br from-cocoa via-cocoa to-terra/50 px-4 py-4">
+          <Heart
+            aria-hidden
+            className="pointer-events-none absolute -right-3 -top-6 h-32 w-32 rotate-12 fill-primary/20 text-transparent"
+          />
+          <Heart className="relative shrink-0 fill-primary text-primary" size={22} />
+          <p className="relative text-[15px] leading-snug">
             {partner ? (
               <>
                 Kamu dan <span className="font-semibold">{firstName(partner.full_name)}</span>
@@ -81,6 +85,9 @@ export default function BerandaPage() {
           </div>
           <CopyCode code={space.invite_code} />
           <p className="mt-2.5 text-xs text-muted">Pasangan memasukkan kode ini saat pertama kali membuka aplikasi.</p>
+          <Link href="/profil#gabung" className="mt-3 inline-block text-sm text-primary underline-offset-4 hover:underline">
+            Punya kode dari pasangan? Gabung ke ruangnya
+          </Link>
         </section>
       )}
 
@@ -115,7 +122,7 @@ export default function BerandaPage() {
             ) : (
               <div className="space-y-3">
                 {data.recent.map((m) => (
-                  <MemoryCard key={m.id} m={m} url={data.urls[coverPath(m.memory_photos) ?? '']} />
+                  <MemoryCard key={m.id} m={m} url={data.urls[coverPath(m.memory_photos) ?? '']} by={creatorOf(m.created_by)} />
                 ))}
               </div>
             )}
@@ -136,6 +143,7 @@ export default function BerandaPage() {
                       <p className="truncate text-[13px] text-muted">
                         {[m.location_name, m.city].filter(Boolean).join(', ') || `Disimpan ${formatTanggal(m.created_at)}`}
                       </p>
+                      <p className="truncate text-[12px] text-muted">Ditambahkan oleh {creatorOf(m.created_by)}</p>
                     </div>
                   </Link>
                 ))}
