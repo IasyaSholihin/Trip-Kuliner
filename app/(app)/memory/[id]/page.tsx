@@ -12,6 +12,7 @@ import { compressImage, errMessage, formatTanggal, mapsUrl, pesanError } from '@
 import type { Memory, Photo } from '@/lib/types'
 import { Badge, CategoryBadge, Empty, ErrorBox, Spinner } from '@/components/ui'
 import { MemoryFormModal } from '@/components/memory-form-modal'
+import { LocationPickerModal } from '@/components/location-picker'
 
 const MAX_PHOTOS = 50
 
@@ -99,6 +100,8 @@ export default function MemoryDetailPage() {
   const [lightbox, setLightbox] = useState<Photo | null>(null)
   const [progress, setProgress] = useState<string | null>(null)
   const [uploadErr, setUploadErr] = useState<string | null>(null)
+  const [pickOpen, setPickOpen] = useState(false)
+  const [pointMsg, setPointMsg] = useState<string | null>(null)
 
   const { data, loading, error, reload } = useLive(
     async (sb) => {
@@ -159,6 +162,13 @@ export default function MemoryDetailPage() {
     setProgress(null)
     if (fileRef.current) fileRef.current.value = ''
     if (failed === 0 && list.length === files.length) setUploadErr(null)
+    reload()
+  }
+
+  async function savePoint(p: { lat: number; lng: number }) {
+    setPointMsg(null)
+    const { error } = await createClient().from('memories').update({ lat: p.lat, lng: p.lng }).eq('id', id)
+    if (error) return setPointMsg(pesanError(error.message))
     reload()
   }
 
@@ -313,7 +323,26 @@ export default function MemoryDetailPage() {
                 <Navigation size={15} /> Lihat rute
               </a>
             </div>
+            {canEdit && (
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <p className="text-[12px] leading-snug text-muted">
+                  {memory.lat != null ? 'Titik di peta Beranda sudah tersimpan.' : 'Titik di peta belum ada.'} Kalau pinnya kurang pas, atur sendiri.
+                </p>
+                <button onClick={() => setPickOpen(true)} className="btn-ghost shrink-0 px-3.5 py-2.5 text-sm">
+                  <MapPin size={15} /> Atur titik
+                </button>
+              </div>
+            )}
+            {pointMsg && <p className="mt-2 text-sm text-[#F5A397]" role="alert">{pointMsg}</p>}
           </section>
+
+          <LocationPickerModal
+            open={pickOpen}
+            onClose={() => setPickOpen(false)}
+            initial={memory.lat != null && memory.lng != null ? { lat: memory.lat, lng: memory.lng } : null}
+            query={{ place: memory.location_name, city: memory.city }}
+            onPick={savePoint}
+          />
 
           <MemoryFormModal open={editOpen} onClose={() => setEditOpen(false)} memory={memory} onSaved={reload} />
         </>

@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, MapPin } from 'lucide-react'
 import { Modal } from '@/components/modal'
 import { Field, Group, Segmented } from '@/components/ui'
 import { useSpace } from '@/components/space-provider'
 import { createClient } from '@/lib/supabase/client'
-import { geocodePlace } from '@/lib/geo'
+import { geocodePlace, type LatLng } from '@/lib/geo'
+import { LocationPickerModal } from '@/components/location-picker'
 import { cn, pesanError, todayISO } from '@/lib/utils'
 import { CATEGORIES, type Category, type Memory, type Visibility } from '@/lib/types'
 
@@ -40,6 +41,8 @@ export function MemoryFormModal({
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
+  const [manual, setManual] = useState<LatLng | null>(null)
+  const [pickOpen, setPickOpen] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -54,6 +57,7 @@ export function MemoryFormModal({
     setStory(memory?.story ?? '')
     setAbout(memory?.about ?? '')
     setErr(null)
+    setManual(null)
     createClient()
       .from('lists')
       .select('id,name')
@@ -72,7 +76,8 @@ export function MemoryFormModal({
     const placeT = place.trim()
     const cityT = city.trim()
     const needGeo =
-      !memory || (memory.location_name ?? '') !== placeT || (memory.city ?? '') !== cityT || memory.lat == null
+      !manual &&
+      (!memory || (memory.location_name ?? '') !== placeT || (memory.city ?? '') !== cityT || memory.lat == null)
     let geo: { lat: number; lng: number } | null = null
     if (needGeo && (placeT || cityT)) {
       setStatus('Mencari lokasi di peta...')
@@ -80,7 +85,7 @@ export function MemoryFormModal({
       setStatus(null)
     }
     const payload = {
-      ...(needGeo ? { lat: geo?.lat ?? null, lng: geo?.lng ?? null } : {}),
+      ...(manual ? { lat: manual.lat, lng: manual.lng } : needGeo ? { lat: geo?.lat ?? null, lng: geo?.lng ?? null } : {}),
       title: title.trim(),
       location_name: place.trim() || null,
       city: city.trim() || null,
@@ -111,6 +116,7 @@ export function MemoryFormModal({
   }
 
   return (
+    <>
     <Modal open={open} onClose={onClose} title={memory ? 'Ubah kenangan' : visited ? 'Kenangan baru' : 'Tempat baru'}>
       <form onSubmit={submit} className="space-y-4">
         <Field label="Judul">
@@ -122,6 +128,22 @@ export function MemoryFormModal({
         <Field label="Kota / daerah" hint="(dipakai untuk peta di Beranda)">
           <input className="input" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Samarinda" maxLength={80} />
         </Field>
+
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-bg px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">Titik di peta</p>
+            <p className="text-xs text-muted">
+              {manual
+                ? 'Titik diatur manual'
+                : memory?.lat != null
+                  ? 'Titik sudah tersimpan'
+                  : 'Otomatis dari nama tempat dan kota'}
+            </p>
+          </div>
+          <button type="button" onClick={() => setPickOpen(true)} className="btn-ghost shrink-0 px-3.5 py-2.5 text-sm">
+            <MapPin size={15} /> Atur
+          </button>
+        </div>
 
         <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-bg px-4 py-3">
           <div>
@@ -194,5 +216,13 @@ export function MemoryFormModal({
         </button>
       </form>
     </Modal>
+    <LocationPickerModal
+      open={pickOpen}
+      onClose={() => setPickOpen(false)}
+      initial={manual ?? (memory?.lat != null && memory?.lng != null ? { lat: memory.lat, lng: memory.lng } : null)}
+      query={{ place, city }}
+      onPick={setManual}
+    />
+    </>
   )
 }

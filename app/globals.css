@@ -150,3 +150,31 @@ body {
   text-align: center;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
+
+/* Pin untuk memilih titik */
+.kpin-wrap {
+  background: transparent;
+  border: 0;
+}
+.kpin {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  margin-top: 4px;
+  background: #e05a47;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+.kpin::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: #fff;
+}

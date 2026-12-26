@@ -44,3 +44,32 @@ export async function geocodePlace(place?: string | null, city?: string | null):
   if (p) return geocode(p)
   return null
 }
+
+function validPoint(a: number, b: number): LatLng | null {
+  return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 ? { lat: a, lng: b } : null
+}
+
+/** Baca koordinat dari tautan Google Maps panjang atau teks "lat, lng". Tautan pendek tidak bisa dibaca. */
+export function parseCoords(text: string): LatLng | null {
+  let t = text.trim()
+  try {
+    t = decodeURIComponent(t)
+  } catch {
+    // biarkan apa adanya
+  }
+  const num = '(-?\\d+(?:\\.\\d+)?)'
+  const patterns = [
+    new RegExp(`!3d${num}!4d${num}`),
+    new RegExp(`@${num},${num}`),
+    new RegExp(`[?&](?:q|query|ll|center)=${num},\\s*${num}`, 'i'),
+    new RegExp(`^${num}\\s*[,;\\s]\\s*${num}$`),
+  ]
+  for (const p of patterns) {
+    const m = t.match(p)
+    if (m) {
+      const r = validPoint(parseFloat(m[1]), parseFloat(m[2]))
+      if (r) return r
+    }
+  }
+  return null
+}
